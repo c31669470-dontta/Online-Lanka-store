@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>සිංහල Online Store</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #16181d;
+      --muted: #5c6270;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent: #16a34a;
+      --border: #e2e6ec;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Sinhala", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-size: 1.15rem; font-weight: 700; color: var(--primary); }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.whatsapp { background: var(--accent); color: #fff; border-color: var(--accent); width: 100%; padding: 12px; font-size: 1rem; }
+    button.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    main { max-width: 1080px; margin: 0 auto; padding: 16px; }
+    .categories { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 14px; }
+    .cat-btn { white-space: nowrap; }
+    .cat-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .thumb {
+      height: 130px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.05rem;
+      padding: 12px;
+      text-align: center;
+    }
+    .card-body { padding: 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .cat-tag { font-size: 0.75rem; color: var(--muted); }
+    .title { font-weight: 700; font-size: 1rem; }
+    .price { font-weight: 700; color: var(--primary-dark); }
+    .card-body button { margin-top: auto; }
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; justify-content: flex-end; z-index: 50; }
+    .drawer-backdrop.open { display: flex; }
+    .drawer { width: min(420px, 100%); background: var(--card); height: 100%; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .cart-item { border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .free-bar { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; padding: 8px 10px; border-radius: 8px; font-size: 0.88rem; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; margin-top: 4px; }
+    .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .panel.open { display: block; }
+    .prod-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+    .qty-controls { display: flex; align-items: center; gap: 6px; }
+    .qty-controls button { padding: 4px 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand" id="storeNameDisplay">සිංහල Online Store</div>
+    <div class="header-actions">
+      <button id="toggleSellerBtn">විකුණුම්කරු පුවරුව</button>
+      <button class="primary" id="openCartBtn">කරත්තය (<span id="cartCount">0</span>)</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" id="sellerPanel">
+      <h3>විකුණුම්කරු පුවරුව</h3>
+      <label>වෙළඳසැලේ නම <input type="text" id="cfgStoreName" /></label>
+      <label>WhatsApp අංකය (උදා: 94771234567) <input type="text" id="cfgWhatsapp" /></label>
+      <label>කොළඹ / හෝමාගම / කඩුවෙල Delivery ගාස්තුව (රු.) <input type="number" id="cfgColomboFee" min="0" /></label>
+      <label>පිටපළාත් Delivery ගාස්තුව (රු.) <input type="number" id="cfgOutstationFee" min="0" /></label>
+      <label>නොමිලේ Delivery සීමාව (රු.) <input type="number" id="cfgFreeMin" min="0" /></label>
+      <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="primary" id="saveSettingsBtn">සැකසුම් සුරකින්න</button>
+        <button id="resetDemoBtn">පෙරනිමි භාණ්ඩ යළි සකසන්න</button>
+      </div>
+
+      <hr style="margin:16px 0; border:0; border-top:1px solid var(--border);" />
+      <h4>අලුත් භාණ්ඩයක් එකතු කරන්න</h4>
+      <label>භාණ්ඩයේ නම <input type="text" id="newName" placeholder="උදා: කාබනික තේ කොළ 500g" /></label>
+      <label>වර්ගය <input type="text" id="newCat" placeholder="උදා: ආහාර" /></label>
+      <label>මිල (රු.) <input type="number" id="newPrice" min="1" placeholder="1250" /></label>
+      <button class="primary" id="addProductBtn" style="margin-top:10px;">භාණ්ඩය එකතු කරන්න</button>
+      <div id="sellerProductList" style="margin-top:12px;"></div>
+    </section>
+
+    <div class="categories" id="categoryBar"></div>
+    <div class="grid" id="productGrid"></div>
+  </main>
+
+  <div class="drawer-backdrop" id="cartBackdrop">
+    <aside class="drawer">
+      <div class="row">
+        <h3 style="margin:0;">ඔබේ කරත්තය</h3>
+        <button id="closeCartBtn">වසන්න</button>
+      </div>
+      <div class="free-bar" id="freeDeliveryNotice"></div>
+      <div id="cartItems"></div>
+
+      <label>බෙදාහැරීමේ ක්‍රමය
+        <select id="deliveryZone">
+          <option value="colombo">කොළඹ / හෝමාගම / කඩුවෙල (Free සීමාව ඇත)</option>
+          <option value="outstation">පිටපළාත් (Islandwide)</option>
+          <option value="pickup">වෙළඳසැලෙන් ලබාගැනීම (Pickup - රු. 0)</option>
+        </select>
+      </label>
+      <label>පාරිභෝගික නම <input type="text" id="custName" placeholder="ඔබේ නම" /></label>
+      <label>ලිපිනය / දුරකථන අංකය
+        <textarea id="custAddress" rows="2" placeholder="උදා: 162/3, මුල්ලේගම, හෝමාගම - 077..."></textarea>
+      </label>
+
+      <div class="row"><span>උප එකතුව</span><strong id="subtotalTxt">රු. 0</strong></div>
+      <div class="row"><span>බෙදාහැරීමේ ගාස්තුව</span><strong id="deliveryTxt">රු. 0</strong></div>
+      <div class="row" style="font-size:1.1rem;"><span>මුළු එකතුව</span><strong id="totalTxt">රු. 0</strong></div>
+      <button class="whatsapp" id="checkoutWhatsappBtn">WhatsApp හරහා ඇණවුම් කරන්න</button>
+    </aside>
+  </div>
+
+  <script>
+    const DEFAULT_PRODUCTS = [
+      { id: 1, name: "සිලෝන් කුරුඳු තෙල් 50ml", category: "සෞඛ්‍ය", price: 1450, bg: "#fef3c7" },
+      { id: 2, name: "කාබනික තේ කොළ 500g", category: "ආහාර", price: 1850, bg: "#dcfce7" },
+      { id: 3, name: "හස්ත කර්මාන්ත බෑගය", category: "විලාසිතා", price: 3200, bg: "#e0f2fe" },
+      { id: 4, name: "පොල් තෙල් 1L", category: "ආහාර", price: 1100, bg: "#fae8ff" }
+    ];
+    const DEFAULT_SETTINGS = { storeName: "සිංහල Online Store", whatsapp: "94770000000", colomboFee: 350, outstationFee: 450, freeMin: 5000 };
+    const FREE_AREAS = ["colombo", "homagama", "mullegama", "kaduwela", "කොළඹ", "හෝමාගම", "මුල්ලේගම", "කඩුවෙල"];
+
+    const loadJSON = (k, f) => { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } };
+    let products = loadJSON("store2_products_v1", DEFAULT_PRODUCTS);
+    let settings = { ...DEFAULT_SETTINGS, ...loadJSON("store2_settings_v1", DEFAULT_SETTINGS) };
+    let cart = [];
+    let selectedCategory = "සියල්ල";
+
+    const fmt = (n) => "රු. " + Number(n || 0).toLocaleString("en-US");
+    const saveAll = () => {
+      localStorage.setItem("store2_products_v1", JSON.stringify(products));
+      localStorage.setItem("store2_settings_v1", JSON.stringify(settings));
+    };
+
+    function renderHeaderAndSeller() {
+      document.getElementById("storeNameDisplay").textContent = settings.storeName;
+      document.getElementById("cfgStoreName").value = settings.storeName;
+      document.getElementById("cfgWhatsapp").value = settings.whatsapp;
+      document.getElementById("cfgColomboFee").value = settings.colomboFee;
+      document.getElementById("cfgOutstationFee").value = settings.outstationFee;
+      document.getElementById("cfgFreeMin").value = settings.freeMin;
+      document.getElementById("sellerProductList").innerHTML = products.map(p => `
+        <div class="prod-row">
+          <div><strong>${p.name}</strong> <span class="cat-tag">(${p.category} - ${fmt(p.price)})</span></div>
+          <button class="danger" onclick="deleteProduct(${p.id})">මකන්න</button>
+        </div>
+      `).join("");
+    }
+
+    function renderCategories() {
+      const cats = ["සියල්ල", ...new Set(products.map(p => p.category))];
+      document.getElementById("categoryBar").innerHTML = cats.map(c => `
+        <button class="cat-btn ${c === selectedCategory ? "active" : ""}" onclick="selectCat('${c.replace(/'/g, "\\'")}')">${c}</button>
+      `).join("");
+    }
+
+    function renderProducts() {
+      const filtered = selectedCategory === "සියල්ල" ? products : products.filter(p => p.category === selectedCategory);
+      document.getElementById("productGrid").innerHTML = filtered.map(p => `
+        <article class="card">
+          <div class="thumb" style="background:${p.bg || "#e2e8f0"};">${p.name}</div>
+          <div class="card-body">
+            <span class="cat-tag">${p.category}</span>
+            <div class="title">${p.name}</div>
+            <div class="price">${fmt(p.price)}</div>
+            <button class="primary" onclick="addToCart(${p.id})">කරත්තයට එක් කරන්න</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    window.selectCat = (cat) => { selectedCategory = cat; renderCategories(); renderProducts(); };
+    window.addToCart = (id) => {
+      const prod = products.find(p => p.id === id);
+      if (!prod) return;
+      const ex = cart.find(i => i.id === id);
+      if (ex) ex.qty += 1; else cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1 });
+      renderCart();
+    };
+    window.changeQty = (id, d) => {
+      const item = cart.find(i => i.id === id);
+      if (!item) return;
+      item.qty += d;
+      if (item.qty <= 0) cart = cart.filter(i => i.id !== id);
+      renderCart();
+    };
+    window.deleteProduct = (id) => {
+      products = products.filter(p => p.id !== id);
+      cart = cart.filter(i => i.id !== id);
+      saveAll(); renderHeaderAndSeller(); renderCategories(); renderProducts(); renderCart();
+    };
+
+    function isFreeDeliveryArea() {
+      if (document.getElementById("deliveryZone").value !== "colombo") return false;
+      const addr = (document.getElementById("custAddress").value || "").toLowerCase();
+      return FREE_AREAS.some(a => addr.includes(a));
+    }
+
+    function getDeliveryFee(subtotal) {
+      if (cart.length === 0) return 0;
+      const zone = document.getElementById("deliveryZone").value;
+      if (zone === "pickup") return 0;
+      if (settings.freeMin > 0 && subtotal >= settings.freeMin && isFreeDeliveryArea()) return 0;
+      return zone === "colombo" ? Number(settings.colomboFee) : Number(settings.outstationFee);
+    }
+
+    function renderCart() {
+      const count = cart.reduce((s, i) => s + i.qty, 0);
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const delivery = getDeliveryFee(subtotal);
+      document.getElementById("cartCount").textContent = count;
+      document.getElementById("subtotalTxt").textContent = fmt(subtotal);
+      document.getElementById("deliveryTxt").textContent = fmt(delivery);
+      document.getElementById("totalTxt").textContent = fmt(subtotal + delivery);
+
+      const zone = document.getElementById("deliveryZone").value;
+      const notice = document.getElementById("freeDeliveryNotice");
+      if (zone === "pickup") notice.textContent = "වෙළඳසැලෙන් ලබාගැනීමේදී Delivery ගාස්තුව රු. 0යි.";
+      else if (zone === "outstation") notice.textContent = "පිටපළාත් සඳහා සැමවිටම Delivery ගාස්තුව අය වේ.";
+      else if (settings.freeMin > 0 && subtotal >= settings.freeMin && isFreeDeliveryArea()) notice.textContent = "සුබ පැතුම්! කොළඹ/හෝමාගම/කඩුවෙලට නොමිලේ Delivery හිමිවේ.";
+      else if (settings.freeMin > 0) notice.textContent = `කොළඹ/හෝමාගම/කඩුවෙලට Free Delivery සඳහා තවත් ${fmt(Math.max(0, settings.freeMin - subtotal))} අවශ්‍යයි.`;
+      else notice.textContent = "බෙදාහැරීමේ ගාස්තු ප්‍රදේශය අනුව ගණනය වේ.";
+
+      const wrap = document.getElementById("cartItems");
+      if (!cart.length) { wrap.innerHTML = "<p>කරත්තය හිස්ය.</p>"; return; }
+      wrap.innerHTML = cart.map(i => `
+        <div class="cart-item">
+          <div class="row"><strong>${i.name}</strong><span>${fmt(i.price * i.qty)}</span></div>
+          <div class="row" style="margin-top:6px;">
+            <span class="cat-tag">${fmt(i.price)} බැගින්</span>
+            <div class="qty-controls">
+              <button onclick="changeQty(${i.id}, -1)">-</button>
+              <span>${i.qty}</span>
+              <button onclick="changeQty(${i.id}, 1)">+</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("toggleSellerBtn").onclick = () => document.getElementById("sellerPanel").classList.toggle("open");
+    document.getElementById("openCartBtn").onclick = () => document.getElementById("cartBackdrop").classList.add("open");
+    document.getElementById("closeCartBtn").onclick = () => document.getElementById("cartBackdrop").classList.remove("open");
+    document.getElementById("deliveryZone").onchange = renderCart;
+    document.getElementById("custAddress").addEventListener("input", renderCart);
+
+    document.getElementById("saveSettingsBtn").onclick = () => {
+      settings.storeName = document.getElementById("cfgStoreName").value.trim() || DEFAULT_SETTINGS.storeName;
+      settings.whatsapp = document.getElementById("cfgWhatsapp").value.replace(/\D/g, "") || DEFAULT_SETTINGS.whatsapp;
+      settings.colomboFee = Math.max(0, Number(document.getElementById("cfgColomboFee").value) || 0);
+      settings.outstationFee = Math.max(0, Number(document.getElementById("cfgOutstationFee").value) || 0);
+      settings.freeMin = Math.max(0, Number(document.getElementById("cfgFreeMin").value) || 0);
+      saveAll(); renderHeaderAndSeller(); renderCart(); alert("සැකසුම් සුරකින ලදී.");
+    };
+
+    document.getElementById("resetDemoBtn").onclick = () => {
+      products = [...DEFAULT_PRODUCTS];
+      saveAll(); renderHeaderAndSeller(); renderCategories(); renderProducts();
+    };
+
+    document.getElementById("addProductBtn").onclick = () => {
+      const name = document.getElementById("newName").value.trim();
+      const category = document.getElementById("newCat").value.trim() || "සාමාන්‍ය";
+      const price = Number(document.getElementById("newPrice").value);
+      if (!name || price <= 0) return alert("භාණ්ඩයේ නම සහ මිල ඇතුළත් කරන්න.");
+      products.push({ id: Date.now(), name, category, price, bg: "#e2e8f0" });
+      document.getElementById("newName").value = "";
+      document.getElementById("newPrice").value = "";
+      saveAll(); renderHeaderAndSeller(); renderCategories(); renderProducts();
+    };
+
+    document.getElementById("checkoutWhatsappBtn").onclick = () => {
+      if (!cart.length) return alert("මුලින්ම භාණ්ඩයක් කරත්තයට එක් කරන්න.");
+      const name = document.getElementById("custName").value.trim() || "සඳහන් කර නැත";
+      const addr = document.getElementById("custAddress").value.trim() || "සඳහන් කර නැත";
+      const zoneText = document.getElementById("deliveryZone").selectedOptions[0].text;
+      const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const delivery = getDeliveryFee(subtotal);
+      const lines = [
+        `*${settings.storeName} - නව ඇණවුම*`,
+        ...cart.map(i => `• ${i.name} x ${i.qty} = ${fmt(i.price * i.qty)}`),
+        `උප එකතුව: ${fmt(subtotal)}`,
+        `බෙදාහැරීම (${zoneText}): ${fmt(delivery)}`,
+        `*මුළු එකතුව: ${fmt(subtotal + delivery)}*`,
+        `නම: ${name}`,
+        `ලිපිනය/අංකය: ${addr}`
+      ];
+      window.open(`https://wa.me/${settings.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
+    };
+
+    renderHeaderAndSeller();
+    renderCategories();
+    renderProducts();
+    renderCart();
+  </script>
+</body>
+</html>
